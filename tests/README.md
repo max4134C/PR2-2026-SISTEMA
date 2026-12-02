@@ -1,5 +1,14 @@
 # Pruebas
 
-Incluir pruebas de búsqueda y selección de vuelos ficticios, reserva de demostración y consulta mediante código simulado. Añadir pruebas de integración y despliegue cuando exista una implementación.
+`npm test` verifica API, token y respuesta 503 cuando los datos no responden. No sustituye la prueba real de PostgreSQL y las dos laptops.
 
-Las pruebas de respaldo, restauración y resiliencia deben limitarse a capacidades verificadas del laboratorio y ejecutarse solo en entornos autorizados. Usar exclusivamente datos sintéticos: nada de datos personales, pagos reales, endpoints o credenciales de BoA. Documentar comandos y resultados reproducibles en la guía de desarrollo.
+## Prueba manual de continuidad
+
+1. En A y B, comprobar `GET /health/ready` = 200 y nombre de nodo diferente.
+2. Abrir A, registrar una venta ficticia y anotar el número.
+3. Abrir B, consultar ese número y comprobar cantidad y total.
+4. Detener la aplicación de A con `docker compose stop web` **solo en el laboratorio**. Comprobar que B aún consulta y registra ventas.
+5. Reiniciar A con `docker compose start web`. Anotar tiempos y guardar capturas reales.
+6. Si se detiene la base de datos de prueba, confirmar 503 en ambos nodos y registrar la limitación.
+
+Indicar si el cambio de URL fue manual o gestionado por un balanceador. No probar sistemas de terceros.

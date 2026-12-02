@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda Demo | Continuidad</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #17263b; background: #f3f6fa; }
+  body { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+  header, section { background: white; border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; box-shadow: 0 2px 12px #14233812; }
+  h1 { margin: 0 0 .5rem; } h2 { margin-top: 0; }
+  .tag { display: inline-block; background: #e2f4ef; color: #075742; border-radius: 1rem; padding: .3rem .7rem; font-weight: 650; }
+  table { width: 100%; border-collapse: collapse; } td, th { padding: .7rem .3rem; text-align: left; border-bottom: 1px solid #e5eaf0; }
+  input, select, button { font: inherit; padding: .65rem; margin: .25rem 0; border-radius: 7px; border: 1px solid #b9c5d3; }
+  button { background: #115ca5; color: white; border: 0; cursor: pointer; }
+  button:hover { background: #0a477f; } label { display: block; margin-top: .7rem; }
+  .note { color: #526276; } .error { color: #ae2929; } .ok { color: #075742; }
+</style>
+<body>
+<header><h1>Tienda Demo</h1><p>Ventas ficticias para una práctica de continuidad entre dos laptops.</p><span class="tag" id="node">Comprobando nodo…</span></header>
+<section><h2>Catálogo</h2><p class="note">Productos y precios inventados. No se realizan pagos.</p><table><thead><tr><th>Producto</th><th>Precio</th><th>Disponibles</th></tr></thead><tbody id="products"></tbody></table></section>
+<section><h2>Registrar venta de prueba</h2><p class="note">El token del laboratorio lo proporciona el operador. No uses datos personales.</p><form id="form"><label>Producto <select id="product" required></select></label><label>Cantidad <input id="quantity" type="number" min="1" max="20" value="1" required></label><label>Token de demostración <input id="token" type="password" required autocomplete="off"></label><button>Registrar</button></form><p id="result" role="status"></p></section>
+<section><h2>Consultar venta</h2><form id="lookup"><label>Número de venta <input id="saleId" type="number" min="1" required></label><button>Consultar</button></form><p id="found" role="status"></p></section>
+<script>
+const money = n => `Bs ${(n / 100).toFixed(2)}`;
+async function refresh() {
+  try {
+    const r = await fetch('/api/products'); if (!r.ok) throw Error('No hay conexión con los datos');
+    const data = await r.json();
+    document.querySelector('#node').textContent = `Atendido por ${data.node}`;
+    document.querySelector('#products').innerHTML = data.products.map(p => `<tr><td>${p.name}</td><td>${money(p.price_cents)}</td><td>${p.stock}</td></tr>`).join('');
+    document.querySelector('#product').innerHTML = data.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  } catch (e) { document.querySelector('#node').textContent = 'Nodo o base de datos no disponible'; document.querySelector('#node').className = 'tag error'; }
+}
+document.querySelector('#form').addEventListener('submit', async e => {
+  e.preventDefault(); const out = document.querySelector('#result'); out.textContent = 'Registrando…';
+  try {
+    const r = await fetch('/api/sales', { method: 'POST', headers: { 'content-type': 'application/json', 'x-demo-token': document.querySelector('#token').value }, body: JSON.stringify({ productId: Number(document.querySelector('#product').value), quantity: Number(document.querySelector('#quantity').value) }) });
+    const data = await r.json(); if (!r.ok) throw Error(data.error);
+    out.textContent = `Venta #${data.sale.id} registrada por ${data.node}. Total ${money(data.sale.total_cents)}.`; out.className = 'ok'; refresh();
+  } catch (err) { out.textContent = err.message; out.className = 'error'; }
+});
+document.querySelector('#lookup').addEventListener('submit', async e => {
+  e.preventDefault(); const out = document.querySelector('#found');
+  try { const r = await fetch(`/api/sales/${Number(document.querySelector('#saleId').value)}`); const data = await r.json(); if (!r.ok) throw Error(data.error); out.textContent = `#${data.sale.id}: ${data.sale.quantity} × ${data.sale.product_name}, ${money(data.sale.total_cents)}. Nodo ${data.node}.`; out.className = 'ok'; }
+  catch (err) { out.textContent = err.message; out.className = 'error'; }
+});
+refresh();
+</script>
+</body></html>

@@ -1,40 +1,32 @@
-# Plataforma de boletos web sobre Proxmox VE
+# Tienda Demo: ventas ficticias y continuidad entre dos laptops
 
-Proyecto académico PR2 2026: diseño y validación de una propuesta de infraestructura hiperconvergente con Proxmox VE para alojar una plataforma web de venta de boletos aéreos en el contexto de Boliviana de Aviación (BoA).
+Prototipo académico PR2 2026. Dos laptops ejecutan la misma aplicación web y pueden atender consultas y ventas de prueba. Los productos, precios y ventas son inventados; no hay clientes ni pagos.
 
-Este repositorio documenta un prototipo y un escenario académico. No representa un sistema oficial de BoA, no implica acceso a su infraestructura y no debe utilizar datos de pasajeros, pagos, credenciales ni servicios reales.
+## Qué funciona
 
-## Objetivo
+- Catálogo con existencias y precios en bolivianos.
+- Venta ficticia que descuenta stock dentro de una transacción PostgreSQL.
+- Consulta de ventas por número, sin datos personales.
+- Endpoints `/health/live` y `/health/ready`.
+- Despliegue de la misma aplicación en laptop A y laptop B con Docker Compose.
 
-Diseñar una plataforma web de boletos y una base de infraestructura virtualizada que permita explicar y evaluar:
+## Continuidad y sus condiciones
 
-- Componentes lógicos: interfaz, servicios de aplicación y persistencia.
-- Despliegue de cargas en máquinas virtuales o contenedores sobre Proxmox VE.
-- Alta disponibilidad, almacenamiento, redes y recuperación ante fallos, según el laboratorio disponible.
-- Controles de seguridad, observabilidad y pruebas reproducibles.
+Ambas instancias usan **la misma base PostgreSQL externa, con disponibilidad propia**. Si A cae, B sigue trabajando con los mismos datos. El usuario debe abrir la URL de B o un balanceador externo debe redirigirlo tras comprobar `/health/ready`. Una base de datos o un balanceador únicos pueden fallar y detener el sistema; no se afirma disponibilidad integral sin resolver y probar esas dependencias.
 
-El alcance, los supuestos, las limitaciones del laboratorio y las tecnologías se acordarán en requisitos y diseño antes de implementar.
+Si solo existen dos laptops y no hay una base externa, la alternativa es PostgreSQL principal en A y réplica en B con promoción **manual** de B después de aislar A. Esa topología exige configuración y pruebas adicionales: el `compose.yaml` actual implementa la opción de base externa. Ver [arquitectura](docs/arquitectura/README.md).
 
-## Estado
+## Arranque en cada laptop
 
-En etapa de definición. El informe técnico existente se conserva sin modificaciones. La presentación inicial está en la raíz. El [Gantt](docs/planificacion/GANTT.md) ya tiene una plantilla; falta que el equipo acuerde y complete fechas y responsables.
+1. Preparar una base PostgreSQL de laboratorio accesible desde ambas laptops. Ejecutar [schema.sql](infra/schema.sql) **una sola vez** en ella.
+2. Instalar Docker con Compose. Copiar `.env.example` a `.env` en cada laptop. Configurar el mismo `DATABASE_URL` y `DEMO_WRITE_TOKEN`; usar `NODE_NAME=laptop-a` y `NODE_NAME=laptop-b`, respectivamente.
+3. En cada laptop ejecutar `docker compose up -d --build`. Abrir `http://IP-DE-LA-LAPTOP:3000/` desde la red del laboratorio.
+4. Consultar `/health/ready` en ambos nodos, registrar una venta en A, consultarla en B y detener A para comprobar B. La [guía de pruebas](tests/README.md) detalla la evidencia.
 
-## Documentación
+Para desarrollo con Node.js 20 o superior: `npm install`, definir las variables del archivo de ejemplo y ejecutar `npm start`. Las pruebas: `npm test`.
 
-- Informe técnico protegido: [Informe Tecnico Proxmox BoA-UNIFRANZ.pdf](Informe%20Tecnico%20Proxmox%20BoA-UNIFRANZ.pdf). Mantener este archivo intacto.
-- [Presentación inicial](Gesti%C3%B3n%20de%20Recursos%20Virtuales%20en%20Proxmox%20VE%20y%20Conectividad%20Remota%20por%20SSH.pptx), actualmente en la raíz.
-- [Índice de documentación](docs/README.md)
-- [Planificación y Gantt](docs/planificacion/README.md)
-- [Requisitos y límites](docs/requisitos/README.md)
-- [Arquitectura propuesta](docs/arquitectura/README.md)
+## Seguridad
 
-## Estructura
+Usar solo una red de laboratorio. El token de escritura es una protección básica de demostración, no autenticación de usuarios. No hay HTTPS ni roles; no exponer la aplicación a Internet. Restringir PostgreSQL a las IP autorizadas. No usar datos personales o de pagos ni credenciales reales.
 
-- docs: alcance, requisitos, arquitectura, decisiones, planificación y operación.
-- src: componentes del prototipo de boletos, cuando se seleccione la pila.
-- tests: pruebas funcionales, de integración, seguridad, carga y recuperación con datos ficticios.
-- infra: diseño y configuración reproducible del laboratorio Proxmox VE, sin secretos.
-- scripts: automatización auxiliar de desarrollo y validación.
-- .github: plantillas de Issues y Pull Requests.
-
-No se fija todavía una tecnología de desarrollo ni una topología física: primero documenten los recursos reales del laboratorio y lo viable para el semestre.
+El informe y la presentación anteriores quedan recuperables en el historial de Git, pero describían otro alcance y no son parte de la propuesta vigente.

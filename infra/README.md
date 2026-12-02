@@ -1,5 +1,14 @@
-# Infraestructura
+# Despliegue del laboratorio
 
-Documentar aquí el laboratorio controlado de Proxmox VE que alojará el prototipo académico de boletos. Registrar inventario de nodos, CPU, RAM, almacenamiento, redes, versiones, límites y si se trabaja con un clúster real o una simulación.
+`compose.yaml` ejecuta **solo la aplicación web**. Se usa igual en las dos laptops, cambiando `NODE_NAME`. Ambas apuntan al mismo PostgreSQL externo. `schema.sql` crea datos ficticios una vez. `.env.example` muestra las variables obligatorias; `.env` está ignorado por Git.
 
-No asumir Ceph, quorum, alta disponibilidad, migración en vivo, balanceo ni recuperación automática: validar primero que los recursos del laboratorio lo permiten y documentar las pruebas. Mantener configuraciones reproducibles sin secretos. No operar ni conectarse a infraestructura de BoA.
+| Variable | Uso |
+|---|---|
+| `NODE_NAME` | Identifica la laptop que atendió la solicitud. |
+| `DATABASE_URL` | Conexión PostgreSQL compartida. La contraseña queda en `.env`. |
+| `DEMO_WRITE_TOKEN` | Token básico para crear ventas de prueba. |
+| `WEB_PORT` | Puerto HTTP, predeterminado 3000. |
+
+Antes de presentar el trabajo, registrar fuera de Git: IP de cada laptop, red, capacidad, sistemas operativos, versiones, ubicación y respaldo de PostgreSQL, punto de entrada y tiempos observados de conmutación. No publicar secretos ni datos reales.
+
+Este proyecto no configura un clúster Proxmox. Si la aplicación corre dentro de VMs, la disponibilidad de esas VMs se evalúa aparte. Dos laptops no validan el diseño anterior de tres nodos con Ceph.

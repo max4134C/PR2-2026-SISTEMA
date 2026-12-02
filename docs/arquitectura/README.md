@@ -1,23 +1,37 @@
-# Arquitectura propuesta
+# Arquitectura de continuidad
 
-## Principios
-Separar la plataforma de boletos de la capa de virtualización; mantener componentes reemplazables; medir antes de afirmar disponibilidad o rendimiento; y usar solamente un laboratorio controlado por el equipo.
+## Opción implementada: dos nodos web y datos externos
 
-## Vista lógica candidata
-- Interfaz web: búsqueda de vuelos ficticios y flujo de reserva simulada.
-- Servicio de aplicación: validación de consultas y gestión de reservas de demostración.
-- Persistencia: catálogo y reservas sintéticas, con mecanismo de respaldo definido.
-- Infraestructura: cargas en VM o contenedores sobre Proxmox VE, conforme a los recursos confirmados.
+```text
+Usuario / navegador
+    |          |
+ laptop A   laptop B       (misma aplicación Node.js)
+     \        /
+   PostgreSQL externo      (misma base de datos)
+```
 
-Esta es una guía inicial, no una decisión de frameworks ni topología. El equipo debe escogerla en función del alcance, tiempo y laboratorio.
+Cada laptop ejecuta una instancia sin estado persistente local. PostgreSQL es la fuente única de productos, existencias y ventas. Si A falla, B conserva acceso a los mismos datos. En el laboratorio, el usuario abre la URL de B; un balanceador externo que compruebe `/health/ready` podría automatizar la conmutación. La base y el balanceador necesitan redundancia propia para afirmar disponibilidad integral.
 
-## Vista de infraestructura por levantar
-Documenten número y capacidad de nodos, versión de Proxmox VE, almacenamiento, red, acceso de gestión, restricciones y si se dispone de clúster, quorum y redundancia. Distinga claramente hardware real, virtualización anidada y simulación.
+La transacción que descuenta stock solo si alcanza para la cantidad, seguida del registro de venta, impide sobreventa entre los dos nodos. Si PostgreSQL falla, `/health/ready` devuelve 503 y no se registran ventas.
 
-No asumir Ceph, HA, migración en vivo, balanceo ni recuperación automática antes de confirmar requisitos y probar que el laboratorio los soporta.
+## Problema de los dos nodos físicos
 
-## Seguridad y operación
-Delimiten redes y roles, minimicen privilegios, mantengan secretos fuera de Git, usen datos ficticios y registren monitoreo, copias y restauración. No conecten el prototipo a BoA ni a servicios de pago reales.
+El informe anterior describía tres nodos Proxmox y Ceph, más respaldos. Esos recursos no están confirmados. Un clúster de dos nodos sin tercer voto o testigo no resuelve por sí solo el quórum y la pérdida de un nodo. Dos bases locales sin replicación tampoco conservan cada venta. Esta versión no declara Ceph, migración en vivo, reinicio automático de VM ni RPO/RTO específicos.
 
-## Decisiones
-Registren alternativas, elección, motivos, consecuencias y fecha en Issues/PRs. La arquitectura debe evolucionar con evidencia del laboratorio y quedar documentada en esta carpeta.
+## Alternativa si no hay base externa
+
+Instalar PostgreSQL principal en A y réplica en B, con replicación síncrona y **promoción manual** de B tras aislar A. Durante la conmutación se suspenden las ventas; después se cambia `DATABASE_URL` y el punto de acceso. Con replicación síncrona, la caída de B también puede detener nuevas ventas hasta reconfigurar el principal. Esa configuración debe implementarse y probarse antes de usarla. Para conmutación automática segura se requiere un tercer testigo y aislamiento del nodo fallido.
+
+## Criterios de demostración
+
+- A y B responden `/health/ready`, cada uno con `NODE_NAME` diferente.
+- Una venta creada en A se consulta en B con el mismo número y total.
+- Después de detener A, B sigue consultando y creando ventas con la misma base disponible.
+- Si la base cae, ambos nodos responden 503; eso no cuenta como continuidad.
+- Registrar IP, equipo, capacidad, versiones, ubicación de datos y tiempos reales en la bitácora.
+
+## Referencias técnicas
+
+- [Proxmox VE Administration Guide, Corosync External Vote Support](https://pve.proxmox.com/pve-docs/pve-admin-guide.pdf): recomienda un QDevice externo para alta disponibilidad en clústeres de dos nodos.
+- [Ceph, Adding/Removing Monitors](https://docs.ceph.com/en/latest/rados/operations/add-or-rm-mons/): con dos monitores no se tolera la caída de uno manteniendo quórum.
+- [PostgreSQL, Failover](https://www.postgresql.org/docs/current/warm-standby-failover.html): la promoción y el cambio de conexiones requieren un procedimiento explícito.

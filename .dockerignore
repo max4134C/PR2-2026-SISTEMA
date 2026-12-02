@@ -1,0 +1,8 @@
+.git
+node_modules
+tmp-pdf
+.env
+*.pdf
+*.pptx
+tests
+docs
