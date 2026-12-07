@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createStore } = require('./db');
+const { createSqliteStore } = require('./sqlite-store');
 
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
 
@@ -24,6 +25,7 @@ async function readJson(req) {
 function createServer(store, options = {}) {
   const nodeName = options.nodeName || 'nodo-demo';
   const writeToken = options.writeToken || '';
+  const localMode = options.localMode === true;
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -35,10 +37,12 @@ function createServer(store, options = {}) {
       } else if (req.method === 'GET' && url.pathname === '/health/ready') {
         await store.ready();
         send(res, 200, { status: 'ready', node: nodeName });
+      } else if (req.method === 'GET' && url.pathname === '/api/config') {
+        send(res, 200, { localMode, node: nodeName });
       } else if (req.method === 'GET' && url.pathname === '/api/products') {
         send(res, 200, { node: nodeName, products: await store.products() });
       } else if (req.method === 'POST' && url.pathname === '/api/sales') {
-        if (!writeToken || req.headers['x-demo-token'] !== writeToken) {
+        if (!localMode && (!writeToken || req.headers['x-demo-token'] !== writeToken)) {
           return send(res, 401, { error: 'Token de demostración requerido' });
         }
         let data;
@@ -63,9 +67,13 @@ function createServer(store, options = {}) {
 }
 
 if (require.main === module) {
-  const store = createStore(process.env.DATABASE_URL);
-  const server = createServer(store, { nodeName: process.env.NODE_NAME, writeToken: process.env.DEMO_WRITE_TOKEN });
-  server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log(`Tienda demo en puerto ${process.env.PORT || 3000}`));
+  const localMode = !process.env.DATABASE_URL;
+  const store = localMode
+    ? createSqliteStore(process.env.SQLITE_FILE || path.join(__dirname, '..', 'data', 'tienda-demo.sqlite'))
+    : createStore(process.env.DATABASE_URL);
+  const server = createServer(store, { nodeName: process.env.NODE_NAME || (localMode ? 'esta-laptop' : 'nodo-demo'), writeToken: process.env.DEMO_WRITE_TOKEN, localMode });
+  const host = localMode ? '127.0.0.1' : '0.0.0.0';
+  server.listen(Number(process.env.PORT || 3000), host, () => console.log(`Sistema de hiperconvergencia en http://${host}:${process.env.PORT || 3000}`));
   process.on('SIGTERM', () => server.close(() => store.close()));
 }
 

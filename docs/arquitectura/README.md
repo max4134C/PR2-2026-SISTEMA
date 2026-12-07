@@ -1,5 +1,9 @@
 # Arquitectura de continuidad
 
+## Primera etapa: esta laptop
+
+La aplicación usa SQLite en `data/tienda-demo.sqlite` y escucha únicamente en `127.0.0.1`. Esta etapa verifica el flujo de ventas y la persistencia al reiniciar. No ofrece continuidad cuando se apaga la laptop. No se debe copiar el archivo SQLite entre dos laptops activas como método de sincronización.
+
 ## Opción implementada: dos nodos web y datos externos
 
 ```text

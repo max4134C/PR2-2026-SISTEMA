@@ -1,6 +1,6 @@
 # Pruebas
 
-`npm test` verifica API, token y respuesta 503 cuando los datos no responden. No sustituye la prueba real de PostgreSQL y las dos laptops.
+`node --test` verifica API, token, respuesta 503 cuando los datos no responden y persistencia de una venta local SQLite. No sustituye la prueba real de PostgreSQL y las dos laptops.
 
 ## Prueba manual de continuidad
 

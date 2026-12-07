@@ -1,6 +1,10 @@
-# Tienda Demo: ventas ficticias y continuidad entre dos laptops
+# Sistema de hiperconvergencia
 
-Prototipo académico PR2 2026. Dos laptops ejecutan la misma aplicación web y pueden atender consultas y ventas de prueba. Los productos, precios y ventas son inventados; no hay clientes ni pagos.
+Prototipo académico PR2 2026 de ventas ficticias. En esta etapa funciona en una laptop con SQLite local. La siguiente etapa desplegará la aplicación en dos laptops con PostgreSQL compartido y comprobará la continuidad. El título describe el proyecto; **esta instalación local todavía no es un clúster hiperconvergente**. Los productos, precios y ventas son inventados; no hay clientes ni pagos.
+
+## Usar ahora en esta laptop
+
+Requiere Node.js 24. Desde PowerShell, en la carpeta del repositorio, ejecutar `& .\scripts\iniciar-local.ps1` y abrir [http://127.0.0.1:3000](http://127.0.0.1:3000). Para detenerlo, ejecutar `& .\scripts\detener-local.ps1`. También se puede iniciar en primer plano con `node src/server.js` y detener con Ctrl+C. El modo local crea `data/tienda-demo.sqlite` automáticamente y permite registrar ventas de prueba sin token. La aplicación escucha solo en `127.0.0.1`; el archivo de datos queda fuera de Git.
 
 ## Qué funciona
 
@@ -8,7 +12,7 @@ Prototipo académico PR2 2026. Dos laptops ejecutan la misma aplicación web y p
 - Venta ficticia que descuenta stock dentro de una transacción PostgreSQL.
 - Consulta de ventas por número, sin datos personales.
 - Endpoints `/health/live` y `/health/ready`.
-- Despliegue de la misma aplicación en laptop A y laptop B con Docker Compose.
+- Despliegue posterior de la misma aplicación en laptop A y laptop B con Docker Compose.
 
 ## Continuidad y sus condiciones
 
@@ -23,7 +27,7 @@ Si solo existen dos laptops y no hay una base externa, la alternativa es Postgre
 3. En cada laptop ejecutar `docker compose up -d --build`. Abrir `http://IP-DE-LA-LAPTOP:3000/` desde la red del laboratorio.
 4. Consultar `/health/ready` en ambos nodos, registrar una venta en A, consultarla en B y detener A para comprobar B. La [guía de pruebas](tests/README.md) detalla la evidencia.
 
-Para desarrollo con Node.js 20 o superior: `npm install`, definir las variables del archivo de ejemplo y ejecutar `npm start`. Las pruebas: `npm test`.
+Para la modalidad con PostgreSQL se necesitan las dependencias (`npm install` o la imagen Docker). Las pruebas locales se ejecutan con `node --test`.
 
 ## Seguridad
 

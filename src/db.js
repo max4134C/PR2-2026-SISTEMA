@@ -1,9 +1,8 @@
 'use strict';
 
-const { Pool } = require('pg');
-
 function createStore(connectionString) {
   if (!connectionString) throw new Error('DATABASE_URL es obligatorio');
+  const { Pool } = require('pg');
   const pool = new Pool({ connectionString, connectionTimeoutMillis: 3000 });
   return {
     async ready() {

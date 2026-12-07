@@ -1,5 +1,5 @@
 {
-  "name": "tienda-demo-continuidad",
+  "name": "sistema-hiperconvergencia-demo",
   "version": "1.0.0",
   "private": true,
   "description": "Prototipo académico de ventas ficticias para dos nodos de aplicación",
@@ -7,6 +7,6 @@
     "start": "node src/server.js",
     "test": "node --test"
   },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=24" },
   "dependencies": { "pg": "^8.13.1" }
 }
