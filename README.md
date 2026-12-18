@@ -9,7 +9,7 @@ Una aplicación web que **sigue funcionando aunque se caiga el servidor que la a
 | 01. Solución tecnológica final | `src/`, `infra/proxmox/`, `scripts/` |
 | 02. Repositorio GitHub (v1.0.0) | Este repositorio, release `v1.0.0`, [CHANGELOG](CHANGELOG.md) |
 | 03. Manual de usuario | [docs/manuales/MANUAL_USUARIO.md](docs/manuales/MANUAL_USUARIO.md) |
-| 04. Manual técnico | [docs/manuales/MANUAL_TECNICO.md](docs/manuales/MANUAL_TECNICO.md) |
+| 04. Manual técnico | [docs/manuales/MANUAL_TECNICO.md](docs/manuales/MANUAL_TECNICO.md) · [Informe técnico (PDF)](docs/Informe%20Tecnico%20-%20Sistema%20de%20Hiperconvergencia.pdf) |
 | 05. Validación de la solución | [docs/VALIDACION.md](docs/VALIDACION.md) + [evidencias](docs/evidencias/) |
 | 06. Vídeo comercial | [docs/VIDEO_COMERCIAL.md](docs/VIDEO_COMERCIAL.md) (guion y enlace) |
 | 07. Presentación y defensa técnica | [docs/DEFENSA_TECNICA.md](docs/DEFENSA_TECNICA.md) |
