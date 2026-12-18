@@ -1,15 +1,25 @@
-# Local configuration and secrets
+# Configuración local y secretos (nunca se suben)
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+config-lan.json
+infra/proxmox/hci.env
+infra/proxmox/credenciales-proxmox.txt
+infra/proxmox/clave-pve
+infra/proxmox/clave-pve.pub
 
-# Common local artifacts
-.DS_Store
-Thumbs.db
+# Datos y artefactos locales
+data/
+*.sqlite
+*.sqlite-*
+*.log
+*.iso
+*.vdi
+infra/windows-host/descargas/
+node_modules/
 .vscode/
 .idea/
-.venv/
-__pycache__/
-node_modules/
+.DS_Store
+Thumbs.db

@@ -1,40 +1,89 @@
-# Plataforma de boletos web sobre Proxmox VE
+# Sistema de hiperconvergencia
 
-Proyecto académico PR2 2026: diseño y validación de una propuesta de infraestructura hiperconvergente con Proxmox VE para alojar una plataforma web de venta de boletos aéreos en el contexto de Boliviana de Aviación (BoA).
+**Versión 1.0.0** · Proyecto final de Sistemas Operativos · Autor: Max (único integrante)
 
-Este repositorio documenta un prototipo y un escenario académico. No representa un sistema oficial de BoA, no implica acceso a su infraestructura y no debe utilizar datos de pasajeros, pagos, credenciales ni servicios reales.
+Una aplicación web que **sigue funcionando aunque se caiga el servidor que la atiende**. Corre en dos máquinas virtuales dentro de **Proxmox VE 9.3**, comparte una **IP virtual** gestionada por **keepalived (VRRP)** y replica sus datos entre ambas. En la prueba real, al detener la VM activa la otra tomó el servicio en **3 a 5,5 segundos** y no se perdió ningún dato.
 
-## Objetivo
+| Entregable | Dónde está |
+|---|---|
+| 01. Solución tecnológica final | `src/`, `infra/proxmox/`, `scripts/` |
+| 02. Repositorio GitHub (v1.0.0) | Este repositorio, release `v1.0.0`, [CHANGELOG](CHANGELOG.md) |
+| 03. Manual de usuario | [docs/manuales/MANUAL_USUARIO.md](docs/manuales/MANUAL_USUARIO.md) |
+| 04. Manual técnico | [docs/manuales/MANUAL_TECNICO.md](docs/manuales/MANUAL_TECNICO.md) |
+| 05. Validación de la solución | [docs/VALIDACION.md](docs/VALIDACION.md) + [evidencias](docs/evidencias/) |
+| 06. Vídeo comercial | [docs/VIDEO_COMERCIAL.md](docs/VIDEO_COMERCIAL.md) (guion y enlace) |
+| 07. Presentación y defensa técnica | [docs/DEFENSA_TECNICA.md](docs/DEFENSA_TECNICA.md) |
+| 08. Aportes individuales | [docs/APORTES_INDIVIDUALES.md](docs/APORTES_INDIVIDUALES.md) |
 
-Diseñar una plataforma web de boletos y una base de infraestructura virtualizada que permita explicar y evaluar:
+## Problema
 
-- Componentes lógicos: interfaz, servicios de aplicación y persistencia.
-- Despliegue de cargas en máquinas virtuales o contenedores sobre Proxmox VE.
-- Alta disponibilidad, almacenamiento, redes y recuperación ante fallos, según el laboratorio disponible.
-- Controles de seguridad, observabilidad y pruebas reproducibles.
+Un servicio que depende de un solo servidor queda fuera de línea ante cualquier apagado, corte o error. Las pequeñas organizaciones y laboratorios rara vez pueden pagar clústeres comerciales de alta disponibilidad.
 
-El alcance, los supuestos, las limitaciones del laboratorio y las tecnologías se acordarán en requisitos y diseño antes de implementar.
+## Solución
 
-## Estado
+Infraestructura hiperconvergente: cómputo, red y almacenamiento gestionados desde un mismo hipervisor (Proxmox VE), con dos nodos de aplicación redundantes y conmutación automática, usando solo software libre y hardware existente.
 
-En etapa de definición. El informe técnico existente se conserva sin modificaciones. La presentación inicial está en la raíz. El [Gantt](docs/planificacion/GANTT.md) ya tiene una plantilla; falta que el equipo acuerde y complete fechas y responsables.
+```mermaid
+flowchart TB
+  user["Usuario (navegador)"] -->|"127.0.0.1:8080"| vbox
+  admin["Administrador"] -->|"https://127.0.0.1:8006"| pve
+  subgraph laptop["Laptop A · Windows 11"]
+    subgraph vbox["VirtualBox · VM pve-hci (6 GB RAM, 4 vCPU)"]
+      subgraph pve["Proxmox VE 9.3 · red interna vmbr1 10.10.10.0/24"]
+        vip(["IP virtual 10.10.10.100:3000"])
+        n1["hci-nodo1 · VM 101<br/>10.10.10.11 · prioridad 150<br/>Node 24 + SQLite + keepalived"]
+        n2["hci-nodo2 · VM 102<br/>10.10.10.12 · prioridad 100<br/>Node 24 + SQLite + keepalived"]
+        vip -->|activa| n1
+        vip -.->|si nodo1 cae| n2
+        n1 <-->|"replicación cada 3 s"| n2
+      end
+    end
+  end
+```
 
-## Documentación
+## Funcionalidades
 
-- Informe técnico protegido: [Informe Tecnico Proxmox BoA-UNIFRANZ.pdf](Informe%20Tecnico%20Proxmox%20BoA-UNIFRANZ.pdf). Mantener este archivo intacto.
-- [Presentación inicial](Gesti%C3%B3n%20de%20Recursos%20Virtuales%20en%20Proxmox%20VE%20y%20Conectividad%20Remota%20por%20SSH.pptx), actualmente en la raíz.
-- [Índice de documentación](docs/README.md)
-- [Planificación y Gantt](docs/planificacion/README.md)
-- [Requisitos y límites](docs/requisitos/README.md)
-- [Arquitectura propuesta](docs/arquitectura/README.md)
+- Página web para registrar y listar nombres, actualizada en vivo (Server-Sent Events).
+- Dos nodos activos/pasivos con IP virtual compartida: el usuario nunca cambia de dirección.
+- Conmutación automática si cae la VM **o** si deja de responder la aplicación (chequeo de salud cada 2 s).
+- Replicación bidireccional de datos cada 3 s y recuperación automática al volver el nodo caído.
+- Escrituras protegidas con token; replicación con un segundo token; secretos fuera del repositorio.
+- Despliegue reproducible con scripts (`infra/proxmox/01..03`) y demostración automatizada con capturas.
+
+## Tecnologías
+
+Proxmox VE 9.3 · KVM/QEMU · VirtualBox 7.2 (virtualización anidada) · Debian 13 cloud-init · Node.js 24 (`node:http`, `node:sqlite`) · SQLite WAL · keepalived/VRRP · iptables NAT · systemd · PowerShell · Tailscale (fase 1).
+
+## Inicio rápido
+
+```powershell
+# 1. Encender Proxmox (VM de VirtualBox) en la laptop
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm pve-hci --type headless
+# 2. Panel de Proxmox:  https://127.0.0.1:8006   (usuario root, reino Linux PAM)
+# 3. Aplicación por la IP virtual:  http://127.0.0.1:8080
+# 4. Demostración automática de la conmutación (genera capturas en docs/evidencias)
+node infra/proxmox/demo-conmutacion.js
+# Pruebas automatizadas
+node --test
+```
+
+La instalación completa desde cero está en el [manual técnico](docs/manuales/MANUAL_TECNICO.md).
 
 ## Estructura
 
-- docs: alcance, requisitos, arquitectura, decisiones, planificación y operación.
-- src: componentes del prototipo de boletos, cuando se seleccione la pila.
-- tests: pruebas funcionales, de integración, seguridad, carga y recuperación con datos ficticios.
-- infra: diseño y configuración reproducible del laboratorio Proxmox VE, sin secretos.
-- scripts: automatización auxiliar de desarrollo y validación.
-- .github: plantillas de Issues y Pull Requests.
+```text
+src/                 Aplicación (servidor HTTP, página, almacenamiento SQLite)
+tests/               Pruebas automatizadas (node --test)
+infra/proxmox/       Red, creación de VMs, aprovisionamiento, demo y utilidades
+infra/windows-host/  Preparación de Windows para virtualización anidada (y su reversión)
+scripts/windows/     Fase 1: dos laptops con Tailscale y conmutación manual
+docs/                Arquitectura, manuales, validación, defensa, video y aportes
+```
 
-No se fija todavía una tecnología de desarrollo ni una topología física: primero documenten los recursos reales del laboratorio y lo viable para el semestre.
+## Seguridad
+
+No hay credenciales en el repositorio: tokens, contraseña de Proxmox y claves SSH viven en archivos locales ignorados por Git (`config-lan.json`, `infra/proxmox/hci.env`, `infra/proxmox/credenciales-proxmox.txt`, `infra/proxmox/clave-pve`). Ver [ejemplos](infra/proxmox/hci.env.example).
+
+## Limitaciones
+
+Es un laboratorio en un solo host físico: si se apaga la laptop, se apagan ambas VMs. Para producción harían falta tres nodos Proxmox físicos (quórum), almacenamiento compartido o Ceph, HTTPS en la IP virtual y respaldos externos. Detalle en [VALIDACION.md](docs/VALIDACION.md#limitaciones).

@@ -1,0 +1,10 @@
+{
+  "nodeName": "laptop-a",
+  "role": "primary",
+  "bindAddress": "IP_DE_ESTA_LAPTOP",
+  "virtualAddress": "",
+  "peerUrl": "",
+  "port": 3000,
+  "writeToken": "GENERAR_TOKEN_PRIVADO_DE_AL_MENOS_16_CARACTERES",
+  "replicationToken": "GENERAR_OTRO_TOKEN_PRIVADO_DISTINTO"
+}

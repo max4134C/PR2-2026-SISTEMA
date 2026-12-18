@@ -1,0 +1,11 @@
+{
+  "name": "sistema-hiperconvergencia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de hiperconvergencia: app web replicada en dos VMs de Proxmox VE con conmutación automática por IP virtual (keepalived/VRRP)",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=24" }
+}

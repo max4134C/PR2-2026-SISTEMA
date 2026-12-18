@@ -1,0 +1,24 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      NODE_NAME: ${NODE_NAME:?Configura NODE_NAME}
+      NODE_ROLE: ${NODE_ROLE:-primary}
+      LAN_HOST: 0.0.0.0
+      PEER_URL: ${PEER_URL:-}
+      PEER_MODE: ${PEER_MODE:-sync}
+      DEMO_WRITE_TOKEN: ${DEMO_WRITE_TOKEN:?Configura DEMO_WRITE_TOKEN}
+      REPLICATION_TOKEN: ${REPLICATION_TOKEN:?Configura REPLICATION_TOKEN}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - demo_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+volumes:
+  demo_data:
