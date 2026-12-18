@@ -1,5 +1,7 @@
-# Código fuente
+# Aplicación
 
-Aquí se implementará el prototipo académico de venta de boletos: consulta de vuelos ficticios, reserva simulada y consulta de reserva. Separar presentación, lógica de aplicación y persistencia según la arquitectura aprobada.
+- `server.js`: servidor HTTP (página, API `/api/names`, eventos `/api/events`, salud `/health/*` y replicación `/internal/names`).
+- `sqlite-store.js`: almacenamiento SQLite (WAL) con inserción idempotente por UUID.
+- `index.html`: página «¡Hola! Mi primera página web con Docker» adaptada.
 
-No elegir frameworks antes de un acuerdo del equipo. Usar exclusivamente datos sintéticos; no conectar con servicios de BoA, pagos, emisión real ni datos personales. Mantener la instalación, ejecución y configuración de ejemplo documentadas en el README principal.
+Variables de entorno en el [manual técnico](../docs/manuales/MANUAL_TECNICO.md#4-configuración).

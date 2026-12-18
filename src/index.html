@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de hiperconvergencia | Mi primera página</title>
+<style>
+  :root { font-family: Arial, Helvetica, sans-serif; color: #f6f9fd; background: #101d2b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; }
+  .topbar { padding: 1.25rem max(1.5rem, calc((100vw - 70rem) / 2)); border-bottom: 1px solid #284159; background: #14263a; color: #61d8cc; font-size: 1.3rem; font-weight: 700; }
+  main { width: min(100%, 70rem); margin: auto; padding: clamp(2rem, 6vw, 5rem) 1.5rem 4rem; }
+  .eyebrow { margin: 0 0 1.3rem; color: #59d3c7; font-size: .86rem; font-weight: 800; letter-spacing: .16em; }
+  h1 { max-width: 48rem; margin: 0 0 1.5rem; font-size: clamp(2.4rem, 6vw, 4.3rem); line-height: 1.08; letter-spacing: -.035em; }
+  .intro { max-width: 46rem; color: #b6c9d8; font-size: clamp(1.1rem, 2.5vw, 1.5rem); line-height: 1.6; }
+  .badge { display: inline-block; margin: .6rem 0 2rem; padding: .9rem 1.4rem; border-radius: 999px; background: #0689d5; color: white; font-weight: 700; }
+  .panel { max-width: 48rem; padding: 1.6rem; border: 1px solid #2b4962; border-radius: 16px; background: #182b40; }
+  h2 { margin: 0 0 1rem; font-size: 1.4rem; } h2:not(:first-child) { margin-top: 2rem; }
+  p { line-height: 1.5; } .muted { color: #b3c6d6; } .status { max-width: 48rem; padding: .8rem 1rem; border: 1px solid #31526c; border-radius: 10px; background: #20374c; }
+  form { display: flex; gap: .7rem; flex-wrap: wrap; } input { flex: 1 1 15rem; } input, button { font: inherit; padding: .8rem 1rem; border-radius: 9px; }
+  input { min-width: 0; border: 1px solid #6b92ab; background: #f8fbfd; color: #10283c; } button { border: 0; background: #0789d2; color: white; font-weight: 700; cursor: pointer; }
+  button:hover { background: #0673b2; } button:disabled { opacity: .6; cursor: wait; }
+  ul { padding-left: 1.3rem; } li { padding: .4rem 0; } .error { color: #ffb5b5; } .ok { color: #78e2bd; }
+  [hidden] { display: none !important; }
+</style>
+<header class="topbar">Mi Web con Docker</header>
+<main>
+  <p class="eyebrow">HITO 4 SISTEMAS OPERATIVOS</p>
+  <h1>¡Hola! Mi primera página web con Docker</h1>
+  <p class="intro">La página del ejercicio, adaptada para guardar nombres en el Sistema de hiperconvergencia y funcionar sin Internet.</p>
+  <span class="badge">Práctica del Hito 4</span>
+  <p id="status" class="status" role="status">Conectando con esta laptop…</p>
+
+  <section class="panel">
+  <h2>Guardar un nombre</h2>
+  <form id="form">
+    <input id="name" name="name" type="text" maxlength="80" placeholder="Escribe un nombre" aria-label="Nombre" required autocomplete="off">
+    <input id="token" name="token" type="password" placeholder="Token del laboratorio" aria-label="Token del laboratorio" hidden>
+    <button id="save" type="submit">Guardar</button>
+  </form>
+  <p id="result" role="status"></p>
+
+  <h2>Nombres guardados</h2>
+  <ul id="names"><li class="muted">Cargando…</li></ul>
+  </section>
+</main>
+<script>
+const statusElement = document.querySelector('#status');
+const namesElement = document.querySelector('#names');
+const resultElement = document.querySelector('#result');
+const tokenElement = document.querySelector('#token');
+let localMode = true;
+
+async function refreshNames() {
+  try {
+    const response = await fetch('/api/names', { cache: 'no-store' });
+    if (!response.ok) throw new Error('No se pudo cargar la lista');
+    const data = await response.json();
+    namesElement.replaceChildren();
+    if (!data.names.length) {
+      const item = document.createElement('li'); item.className = 'muted'; item.textContent = 'Aún no hay nombres guardados.'; namesElement.append(item);
+    } else {
+      for (const record of data.names) {
+        const item = document.createElement('li'); item.textContent = record.name; namesElement.append(item);
+      }
+    }
+    statusElement.textContent = `Página activa en ${data.node} · ${data.names.length} nombre(s)`;
+  } catch (error) {
+    statusElement.textContent = 'No se puede conectar con este nodo';
+    statusElement.className = 'status error';
+  }
+}
+
+fetch('/api/config').then(response => response.json()).then(config => {
+  localMode = config.localMode;
+  tokenElement.hidden = localMode;
+  tokenElement.required = !localMode;
+  if (config.role === 'standby') {
+    document.querySelector('#save').disabled = true;
+    resultElement.textContent = 'Nodo de respaldo: los nombres se muestran, pero guardar requiere promoción manual si falla el principal.';
+    resultElement.className = 'muted';
+  }
+}).catch(() => { statusElement.textContent = 'Error al cargar la configuración'; });
+
+document.querySelector('#form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = document.querySelector('#save');
+  button.disabled = true; resultElement.textContent = 'Guardando…'; resultElement.className = '';
+  try {
+    const response = await fetch('/api/names', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-demo-token': tokenElement.value },
+      body: JSON.stringify({ name: document.querySelector('#name').value })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No se pudo guardar');
+    resultElement.textContent = data.confirmedOnPeer ? 'Nombre guardado en ambas laptops.' : 'Nombre guardado en este nodo.';
+    resultElement.className = 'ok';
+    document.querySelector('#name').value = '';
+    await refreshNames();
+  } catch (error) { resultElement.textContent = error.message; resultElement.className = 'error'; }
+  finally { button.disabled = false; }
+});
+
+const events = new EventSource('/api/events');
+events.addEventListener('names', refreshNames);
+setInterval(refreshNames, 5000);
+refreshNames();
+</script>
+</html>
